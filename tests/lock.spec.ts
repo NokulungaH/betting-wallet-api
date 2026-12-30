@@ -1,7 +1,7 @@
 // Two requests at exactly the same moment, every time.
 //
-// The crowd tests in races.spec.ts depend on luck: with the wallet's lock removed, each of them noticed in
-// only 0 to 10 runs out of 20. Here the test holds the database's write lock itself, sends one request
+// The crowd tests in races.spec.ts depend on luck: with the wallet's lock removed, most of them noticed in
+// fewer than half of 20 runs, and one did not notice at all. Here the test holds the database's write lock itself, sends one request
 // to each server, and lets go once both are waiting. A wallet that reads the balance before it takes the lock
 // will have read the old balance twice, and fails every time.
 import { spawn } from 'node:child_process';

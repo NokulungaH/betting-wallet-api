@@ -55,6 +55,7 @@ To use Postman, start the wallet, import `postman/betting-wallet.postman_collect
 ## How it is tested
 
 - **Two servers, one database.** The tests run two copies of the wallet, as a real site would, so requests can truly overlap.
+- **The exact moment, every time.** For the race tests, the test holds the database lock while one request waits at each server, then lets both go. With the wallet's own lock removed, these tests failed in 20 of 20 runs. Simply sending many requests at once caught it in only 0 to 15 of 20.
 - **The books are checked after every test.** Each player's transactions must add up to their balance and never drop below zero.
 - **Planted bugs.** Twelve bugs are added one at a time to a copy of the code. The tests must catch every one.
 
