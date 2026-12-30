@@ -1,0 +1,35 @@
+name: Performance
+
+on:
+  push:
+    paths: ['src/**', 'performance/**', '.github/workflows/performance.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: performance-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  k6:
+    name: ${{ matrix.test }}, ${{ matrix.servers }} server(s)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    strategy:
+      fail-fast: false
+      matrix:
+        test: [normal, spike, limit]
+        servers: [1, 2]
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+      - uses: grafana/setup-k6-action@v1
+        with:
+          k6-version: '1.0.0'
+      - run: bash performance/run.sh ${{ matrix.test }} ${{ matrix.servers }}
+      - if: ${{ always() }}
+        run: cat performance-summary.md >> "$GITHUB_STEP_SUMMARY"
