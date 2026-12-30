@@ -4,3 +4,4 @@ test-results/
 .faults/
 *.db
 performance-summary.md
+.versions/

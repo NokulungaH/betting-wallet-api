@@ -1,0 +1,24 @@
+name: Diagnose
+on:
+  push:
+    branches: [diagnose]
+permissions:
+  contents: read
+jobs:
+  compare:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    strategy:
+      fail-fast: false
+      matrix:
+        servers: [1, 2]
+        machine: [1, 2, 3, 4]
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+      - uses: grafana/setup-k6-action@v1
+        with:
+          k6-version: '1.0.0'
+      - run: bash performance/compare.sh ${{ matrix.servers }} 2

@@ -19,7 +19,7 @@ const REQUESTS = ['bet', 'result', 'balance'];
 const wrongBooks = new Counter('wrong_books');
 const doubleBets = new Counter('double_bets');
 
-const steady = (rate, startTime = '0s', duration = '40s') => ({
+const steady = (rate, startTime = '0s', duration = __ENV.DURATION || '40s') => ({
   executor: 'constant-arrival-rate', rate, timeUnit: '1s', duration, startTime,
   preAllocatedVUs: Math.max(50, Math.ceil(rate / 2)), maxVUs: 800, gracefulStop: '3s',
 });
