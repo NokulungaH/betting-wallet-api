@@ -107,7 +107,7 @@ export function teardown(players) {
 export function handleSummary(data) {
   const get = (metric, stat) => (data.metrics[metric] ? data.metrics[metric].values[stat] : undefined);
   const ms = (value) => (value === undefined ? '-' : `${value.toFixed(value < 10 ? 1 : 0)} ms`);
-  const lines = [`### ${TEST}, ${SERVERS.length} server${SERVERS.length > 1 ? 's' : ''}`, ''];
+  const lines = [`### ${TEST}, ${SERVERS.length} server${SERVERS.length > 1 ? 's' : ''}`, '', __ENV.NOTE || '', ''];
   if (TEST === 'limit') {
     lines.push('| Visits a second | Middle | 95% within | 99% within | Failed | Visits not started | Within the goal |',
       '|---:|---:|---:|---:|---:|---:|---|');

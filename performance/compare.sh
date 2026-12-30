@@ -9,9 +9,9 @@ make wal-full 'PRAGMA journal_mode = WAL; PRAGMA synchronous = FULL;'
 make wal-normal 'PRAGMA journal_mode = WAL; PRAGMA synchronous = NORMAL;'
 for ((round = 1; round <= rounds; round++)); do
   for version in now memory wal-full wal-normal; do
-    source=$version; dir=/tmp
-    if [ "$version" = memory ]; then source=now; dir=/dev/shm; fi
-    DB_DIR=$dir DURATION=15s WALLET_SRC=".versions/$source/src" bash performance/run.sh normal "$servers" > /dev/null 2>&1
+    source=$version; dir=disk
+    if [ "$version" = memory ]; then source=now; dir=memory; fi
+    DURATION=15s WALLET_SRC=".versions/$source/src" bash performance/run.sh normal "$servers" "$dir" > /dev/null 2>&1
     awk -F'|' -v v="$version" -v s="$servers" '/^\| (bet|result|balance)/ {printf "RESULT %s servers=%s %s 95%%=%s 99%%=%s max=%s\n", v, s, $2, $4, $5, $6} /^Visits|^Players/ {print "RESULT", v, $0}' performance-summary.md
   done
 done

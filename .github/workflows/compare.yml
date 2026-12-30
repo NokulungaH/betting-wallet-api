@@ -1,7 +1,6 @@
-name: Diagnose
+name: Compare database settings
 on:
-  push:
-    branches: [diagnose]
+  workflow_dispatch:
 permissions:
   contents: read
 jobs:
