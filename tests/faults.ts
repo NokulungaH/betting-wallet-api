@@ -3,9 +3,10 @@
 import { spawnSync } from 'node:child_process';
 import { appendFileSync, cpSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 
-type Fault = { name: string; file: string; changes: [string, string][] };
+// `repeat` runs only the race tests, that many times: a race is a matter of timing, so catching it once could be luck.
+type Fault = { name: string; file: string; changes: [string, string][]; repeat?: number };
 const FAULTS: Fault[] = [
-  { name: 'Two servers can use the same balance at once', file: 'wallet.ts',
+  { name: 'Two servers can use the same balance at once', file: 'wallet.ts', repeat: 20,
     changes: [["this.#db.exec('BEGIN IMMEDIATE');", ''], ["this.#db.exec('COMMIT');", ''], ["this.#db.exec('ROLLBACK');", '']] },
   { name: 'A repeated request is treated as new', file: 'wallet.ts',
     changes: [['if (earlier) {', 'if (false as boolean && earlier) {'], ['INSERT INTO replay', 'INSERT OR IGNORE INTO replay']] },
@@ -25,9 +26,14 @@ const FAULTS: Fault[] = [
     changes: [["this.#run('INSERT INTO entry", "if (type !== 'refund') this.#run('INSERT INTO entry"]] },
 ];
 
+// SHARD=1/3 runs the first third of the list, so that GitHub can check them side by side.
+const [shard, shards] = (process.env.SHARD ?? '1/1').split('/').map(Number);
 const rows: string[] = [];
+let planted = 0;
 let missed = 0;
-for (const [index, { name, file, changes }] of FAULTS.entries()) {
+for (const [index, { name, file, changes, repeat }] of FAULTS.entries()) {
+  if (index % shards !== shard - 1) continue;
+  planted++;
   const folder = `.faults/${index}`;
   rmSync(folder, { recursive: true, force: true });
   cpSync('src', `${folder}/src`, { recursive: true });
@@ -39,7 +45,7 @@ for (const [index, { name, file, changes }] of FAULTS.entries()) {
   writeFileSync(`${folder}/src/${file}`, code);
 
   const report = `${folder}/report.json`;
-  spawnSync('npx playwright test --reporter=json', {
+  spawnSync(`npx playwright test --reporter=json ${repeat ? `races --repeat-each=${repeat}` : ''}`, {
     shell: true,
     env: { ...process.env, WALLET_SRC: `${folder}/src`, WALLET_PORT: String(4200 + index * 2), PLAYWRIGHT_JSON_OUTPUT_NAME: report },
   });
@@ -47,18 +53,19 @@ for (const [index, { name, file, changes }] of FAULTS.entries()) {
   // If nothing passed, the server probably did not start, and that would prove nothing.
   if (!stats.expected) throw new Error(`"${name}": no test passed, so this run cannot be trusted.`);
 
-  const failed: string[] = [];
+  const failures = new Map<string, number>();
   const collect = (suite: any) => {
-    for (const spec of suite.specs ?? []) if (!spec.ok) failed.push(spec.title);
+    for (const spec of suite.specs ?? []) if (!spec.ok) failures.set(spec.title, (failures.get(spec.title) ?? 0) + 1);
     for (const inner of suite.suites ?? []) collect(inner);
   };
   suites.forEach(collect);
+  const failed = [...failures].map(([title, count]) => (repeat ? `${title} (${count} of ${repeat} runs)` : title));
   if (!failed.length) missed++;
   console.log(`${failed.length ? 'CAUGHT' : 'MISSED'}  ${name}\n${failed.map((title) => `          - ${title}`).join('\n')}`);
   rows.push(`| ${name} | ${failed.length ? 'Caught' : '**Missed**'} | ${failed.length} | ${failed[0] ?? ''} |`);
 }
 
-const summary = `## Planted bugs: ${FAULTS.length - missed} of ${FAULTS.length} caught\n\n| Planted bug | Result | Tests that failed | For example |\n|---|---|---:|---|\n${rows.join('\n')}\n`;
+const summary = `## Planted bugs: ${planted - missed} of ${planted} caught\n\n| Planted bug | Result | Tests that failed | For example |\n|---|---|---:|---|\n${rows.join('\n')}\n`;
 if (process.env.GITHUB_STEP_SUMMARY) appendFileSync(process.env.GITHUB_STEP_SUMMARY, summary);
-console.log(`\n${FAULTS.length - missed} of ${FAULTS.length} planted bugs caught`);
+console.log(`\n${planted - missed} of ${planted} planted bugs caught`);
 process.exitCode = missed ? 1 : 0;
