@@ -1,0 +1,63 @@
+# Betting Wallet API
+
+A small practice wallet for an online betting site, built to be tested. It holds a player's balance, takes bets, pays wins and lets a player stop gambling.
+
+**Practice only.** There is no real money, no real games and no real players. It was built with AI assistance, as part of [Nokulunga Hlongwa's QA portfolio](https://nokulungah.github.io/qa-engineer-portfolio/).
+
+## The rules
+
+| # | Rule |
+|---|---|
+| 1 | Amounts are whole cents. R10.00 is `1000`. |
+| 2 | A balance never goes below zero, even when many bets arrive at once. |
+| 3 | Sending the same request again never moves money twice. |
+| 4 | A bet is paid, lost or cancelled once. A different result later is refused. |
+| 5 | Players can only see and use their own account. Only the operator can pay or cancel a bet. |
+| 6 | Players who exclude themselves cannot deposit or bet, but open bets are still paid and they can withdraw. |
+| 7 | Every change to a balance is in the transaction list, and the list adds up to the balance. |
+
+## Requests
+
+| Request | Who | What it does |
+|---|---|---|
+| `POST /players` | Operator | Creates a player and returns their token once |
+| `GET /players/:id` | Player | Name, balance and whether they are excluded |
+| `GET /players/:id/transactions` | Player | Every change to the balance |
+| `POST /players/:id/deposits` 🔑 | Player | `{ "amount": 10000 }`, R10 to R50 000 |
+| `POST /players/:id/withdrawals` 🔑 | Player | `{ "amount": 10000 }`, R10 to R50 000 |
+| `POST /players/:id/bets` 🔑 | Player | `{ "stake": 2000, "game": "roulette" }`, R1 to R5 000 |
+| `GET /players/:id/bets/:betId` | Player | One bet |
+| `PUT /players/:id/exclusion` | Player | Stops deposits and bets |
+| `POST /bets/:id/settlement` | Operator | `{ "result": "won", "payout": 5000 }` or `{ "result": "lost" }` |
+| `POST /bets/:id/cancellation` | Operator | Returns the stake |
+
+Send the token as `Authorization: Bearer <token>`. Requests marked 🔑 also need an `Idempotency-Key` header: a new value for each new request, and the same value when retrying.
+
+## Run it
+
+You need [Node.js](https://nodejs.org) 24 or newer. The API itself needs nothing else.
+
+```bash
+npm start                 # http://127.0.0.1:4100
+```
+
+To run the tests:
+
+```bash
+npm install
+npm test                  # all API tests
+npm run test:races        # the race tests, 10 times each
+npm run test:faults       # plants bugs and checks that the tests catch them
+```
+
+To use Postman, start the wallet, import `postman/betting-wallet.postman_collection.json` and run the whole collection in order.
+
+## How it is tested
+
+- **Two servers, one database.** The tests run two copies of the wallet, as a real site would, so requests can truly overlap.
+- **The books are checked after every test.** Each player's transactions must add up to their balance and never drop below zero.
+- **Planted bugs.** Twelve bugs are added one at a time to a copy of the code. The tests must catch every one.
+
+## Not covered
+
+Bonuses, currencies other than rand, deposit limits set by the player, real payment providers, player verification and licensing rules.

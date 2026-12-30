@@ -1,0 +1,989 @@
+{
+  "event" : [
+    {
+      "listen" : "test",
+      "script" : {
+        "exec" : [
+          "// Runs after every request in the collection.",
+          "pm.test(\"Response is JSON\", () => pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"application/json\"));",
+          "pm.test(\"Answered within 1 second\", () => pm.expect(pm.response.responseTime).to.be.below(1000));"
+        ],
+        "type" : "text/javascript"
+      }
+    }
+  ],
+  "info" : {
+    "_postman_id" : "0d5c1f3e-7a42-4c1b-8f65-91b7a2e4d308",
+    "description" : "Start the wallet with `npm start`, then run the whole collection in order. It creates a new player each time. Amounts are in cents.\n\nBuilt with AI assistance.",
+    "name" : "Betting wallet",
+    "schema" : "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item" : [
+    {
+      "item" : [
+        {
+          "event" : [
+            {
+              "listen" : "test",
+              "script" : {
+                "exec" : [
+                  "pm.test(\"Status is 201\", () => pm.response.to.have.status(201));",
+                  "const { id, token } = pm.response.json();",
+                  "pm.collectionVariables.set(\"playerId\", id);",
+                  "pm.collectionVariables.set(\"playerToken\", token);"
+                ],
+                "type" : "text/javascript"
+              }
+            }
+          ],
+          "name" : "Create a player",
+          "request" : {
+            "auth" : {
+              "bearer" : [
+                {
+                  "key" : "token",
+                  "type" : "string",
+                  "value" : "{{operatorKey}}"
+                }
+              ],
+              "type" : "bearer"
+            },
+            "body" : {
+              "mode" : "raw",
+              "options" : {
+                "raw" : {
+                  "language" : "json"
+                }
+              },
+              "raw" : "{\n  \"name\": \"Postman player\"\n}"
+            },
+            "description" : "Saves the player ID and token for the requests that follow.",
+            "header" : [
+              {
+                "key" : "Content-Type",
+                "value" : "application/json"
+              }
+            ],
+            "method" : "POST",
+            "url" : {
+              "host" : [
+                "{{baseUrl}}"
+              ],
+              "path" : [
+                "players"
+              ],
+              "raw" : "{{baseUrl}}/players"
+            }
+          },
+          "response" : []
+        },
+        {
+          "event" : [
+            {
+              "listen" : "test",
+              "script" : {
+                "exec" : [
+                  "pm.test(\"Status is 201\", () => pm.response.to.have.status(201));",
+                  "pm.test(\"Balance is R100\", () => pm.expect(pm.response.json().balance).to.eql(10000));"
+                ],
+                "type" : "text/javascript"
+              }
+            }
+          ],
+          "name" : "Deposit R100",
+          "request" : {
+            "auth" : {
+              "bearer" : [
+                {
+                  "key" : "token",
+                  "type" : "string",
+                  "value" : "{{playerToken}}"
+                }
+              ],
+              "type" : "bearer"
+            },
+            "body" : {
+              "mode" : "raw",
+              "options" : {
+                "raw" : {
+                  "language" : "json"
+                }
+              },
+              "raw" : "{\n  \"amount\": 10000\n}"
+            },
+            "description" : "",
+            "header" : [
+              {
+                "key" : "Idempotency-Key",
+                "value" : "{{$guid}}"
+              },
+              {
+                "key" : "Content-Type",
+                "value" : "application/json"
+              }
+            ],
+            "method" : "POST",
+            "url" : {
+              "host" : [
+                "{{baseUrl}}"
+              ],
+              "path" : [
+                "players",
+                "{{playerId}}",
+                "deposits"
+              ],
+              "raw" : "{{baseUrl}}/players/{{playerId}}/deposits"
+            }
+          },
+          "response" : []
+        },
+        {
+          "event" : [
+            {
+              "listen" : "prerequest",
+              "script" : {
+                "exec" : [
+                  "pm.collectionVariables.set(\"betKey\", pm.variables.replaceIn(\"{{$guid}}\"));"
+                ],
+                "type" : "text/javascript"
+              }
+            },
+            {
+              "listen" : "test",
+              "script" : {
+                "exec" : [
+                  "pm.test(\"Status is 201\", () => pm.response.to.have.status(201));",
+                  "pm.test(\"Balance is R80\", () => pm.expect(pm.response.json().balance).to.eql(8000));",
+                  "pm.collectionVariables.set(\"betId\", pm.response.json().bet.id);"
+                ],
+                "type" : "text/javascript"
+              }
+            }
+          ],
+          "name" : "Bet R20",
+          "request" : {
+            "auth" : {
+              "bearer" : [
+                {
+                  "key" : "token",
+                  "type" : "string",
+                  "value" : "{{playerToken}}"
+                }
+              ],
+              "type" : "bearer"
+            },
+            "body" : {
+              "mode" : "raw",
+              "options" : {
+                "raw" : {
+                  "language" : "json"
+                }
+              },
+              "raw" : "{\n  \"stake\": 2000,\n  \"game\": \"roulette\"\n}"
+            },
+            "description" : "",
+            "header" : [
+              {
+                "key" : "Idempotency-Key",
+                "value" : "{{betKey}}"
+              },
+              {
+                "key" : "Content-Type",
+                "value" : "application/json"
+              }
+            ],
+            "method" : "POST",
+            "url" : {
+              "host" : [
+                "{{baseUrl}}"
+              ],
+              "path" : [
+                "players",
+                "{{playerId}}",
+                "bets"
+              ],
+              "raw" : "{{baseUrl}}/players/{{playerId}}/bets"
+            }
+          },
+          "response" : []
+        },
+        {
+          "event" : [
+            {
+              "listen" : "test",
+              "script" : {
+                "exec" : [
+                  "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Balance is R130\", () => pm.expect(pm.response.json().balance).to.eql(13000));",
+                  "pm.test(\"Bet is won\", () => pm.expect(pm.response.json().bet.status).to.eql(\"won\"));"
+                ],
+                "type" : "text/javascript"
+              }
+            }
+          ],
+          "name" : "Pay out R50",
+          "request" : {
+            "auth" : {
+              "bearer" : [
+                {
+                  "key" : "token",
+                  "type" : "string",
+                  "value" : "{{operatorKey}}"
+                }
+              ],
+              "type" : "bearer"
+            },
+            "body" : {
+              "mode" : "raw",
+              "options" : {
+                "raw" : {
+                  "language" : "json"
+                }
+              },
+              "raw" : "{\n  \"result\": \"won\",\n  \"payout\": 5000\n}"
+            },
+            "description" : "",
+            "header" : [
+              {
+                "key" : "Content-Type",
+                "value" : "application/json"
+              }
+            ],
+            "method" : "POST",
+            "url" : {
+              "host" : [
+                "{{baseUrl}}"
+              ],
+              "path" : [
+                "bets",
+                "{{betId}}",
+                "settlement"
+              ],
+              "raw" : "{{baseUrl}}/bets/{{betId}}/settlement"
+            }
+          },
+          "response" : []
+        }
+      ],
+      "name" : "1. A normal bet"
+    },
+    {
+      "description" : "Nothing here may change the balance.",
+      "item" : [
+        {
+          "event" : [
+            {
+              "listen" : "test",
+              "script" : {
+                "exec" : [
+                  "pm.test(\"Status is 201\", () => pm.response.to.have.status(201));",
+                  "pm.test(\"It is the first bet, not a new one\", () => pm.expect(pm.response.json().bet.id).to.eql(pm.collectionVariables.get(\"betId\")));",
+                  "pm.test(\"Marked as a repeat\", () => pm.response.to.have.header(\"Idempotent-Replay\", \"true\"));"
+                ],
+                "type" : "text/javascript"
+              }
+            }
+          ],
+          "name" : "Send the same bet again",
+          "request" : {
+            "auth" : {
+              "bearer" : [
+                {
+                  "key" : "token",
+                  "type" : "string",
+                  "value" : "{{playerToken}}"
+                }
+              ],
+              "type" : "bearer"
+            },
+            "body" : {
+              "mode" : "raw",
+              "options" : {
+                "raw" : {
+                  "language" : "json"
+                }
+              },
+              "raw" : "{\n  \"stake\": 2000,\n  \"game\": \"roulette\"\n}"
+            },
+            "description" : "",
+            "header" : [
+              {
+                "key" : "Idempotency-Key",
+                "value" : "{{betKey}}"
+              },
+              {
+                "key" : "Content-Type",
+                "value" : "application/json"
+              }
+            ],
+            "method" : "POST",
+            "url" : {
+              "host" : [
+                "{{baseUrl}}"
+              ],
+              "path" : [
+                "players",
+                "{{playerId}}",
+                "bets"
+              ],
+              "raw" : "{{baseUrl}}/players/{{playerId}}/bets"
+            }
+          },
+          "response" : []
+        },
+        {
+          "event" : [
+            {
+              "listen" : "test",
+              "script" : {
+                "exec" : [
+                  "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Balance is R130\", () => pm.expect(pm.response.json().balance).to.eql(13000));",
+                  "pm.test(\"Marked as a repeat\", () => pm.response.to.have.header(\"Idempotent-Replay\", \"true\"));"
+                ],
+                "type" : "text/javascript"
+              }
+            }
+          ],
+          "name" : "Send the same win again",
+          "request" : {
+            "auth" : {
+              "bearer" : [
+                {
+                  "key" : "token",
+                  "type" : "string",
+                  "value" : "{{operatorKey}}"
+                }
+              ],
+              "type" : "bearer"
+            },
+            "body" : {
+              "mode" : "raw",
+              "options" : {
+                "raw" : {
+                  "language" : "json"
+                }
+              },
+              "raw" : "{\n  \"result\": \"won\",\n  \"payout\": 5000\n}"
+            },
+            "description" : "",
+            "header" : [
+              {
+                "key" : "Content-Type",
+                "value" : "application/json"
+              }
+            ],
+            "method" : "POST",
+            "url" : {
+              "host" : [
+                "{{baseUrl}}"
+              ],
+              "path" : [
+                "bets",
+                "{{betId}}",
+                "settlement"
+              ],
+              "raw" : "{{baseUrl}}/bets/{{betId}}/settlement"
+            }
+          },
+          "response" : []
+        },
+        {
+          "event" : [
+            {
+              "listen" : "test",
+              "script" : {
+                "exec" : [
+                  "pm.test(\"Status is 409\", () => pm.response.to.have.status(409));",
+                  "pm.test(\"Reason is key_reused\", () => pm.expect(pm.response.json().error.code).to.eql(\"key_reused\"));"
+                ],
+                "type" : "text/javascript"
+              }
+            }
+          ],
+          "name" : "Use the same key for a bigger bet",
+          "request" : {
+            "auth" : {
+              "bearer" : [
+                {
+                  "key" : "token",
+                  "type" : "string",
+                  "value" : "{{playerToken}}"
+                }
+              ],
+              "type" : "bearer"
+            },
+            "body" : {
+              "mode" : "raw",
+              "options" : {
+                "raw" : {
+                  "language" : "json"
+                }
+              },
+              "raw" : "{\n  \"stake\": 9000,\n  \"game\": \"roulette\"\n}"
+            },
+            "description" : "",
+            "header" : [
+              {
+                "key" : "Idempotency-Key",
+                "value" : "{{betKey}}"
+              },
+              {
+                "key" : "Content-Type",
+                "value" : "application/json"
+              }
+            ],
+            "method" : "POST",
+            "url" : {
+              "host" : [
+                "{{baseUrl}}"
+              ],
+              "path" : [
+                "players",
+                "{{playerId}}",
+                "bets"
+              ],
+              "raw" : "{{baseUrl}}/players/{{playerId}}/bets"
+            }
+          },
+          "response" : []
+        },
+        {
+          "event" : [
+            {
+              "listen" : "test",
+              "script" : {
+                "exec" : [
+                  "pm.test(\"Status is 409\", () => pm.response.to.have.status(409));",
+                  "pm.test(\"Reason is bet_closed\", () => pm.expect(pm.response.json().error.code).to.eql(\"bet_closed\"));"
+                ],
+                "type" : "text/javascript"
+              }
+            }
+          ],
+          "name" : "Cancel a bet that was paid",
+          "request" : {
+            "auth" : {
+              "bearer" : [
+                {
+                  "key" : "token",
+                  "type" : "string",
+                  "value" : "{{operatorKey}}"
+                }
+              ],
+              "type" : "bearer"
+            },
+            "description" : "",
+            "header" : [],
+            "method" : "POST",
+            "url" : {
+              "host" : [
+                "{{baseUrl}}"
+              ],
+              "path" : [
+                "bets",
+                "{{betId}}",
+                "cancellation"
+              ],
+              "raw" : "{{baseUrl}}/bets/{{betId}}/cancellation"
+            }
+          },
+          "response" : []
+        }
+      ],
+      "name" : "2. The same request again"
+    },
+    {
+      "item" : [
+        {
+          "event" : [
+            {
+              "listen" : "test",
+              "script" : {
+                "exec" : [
+                  "pm.test(\"Status is 409\", () => pm.response.to.have.status(409));",
+                  "pm.test(\"Reason is insufficient_funds\", () => pm.expect(pm.response.json().error.code).to.eql(\"insufficient_funds\"));"
+                ],
+                "type" : "text/javascript"
+              }
+            }
+          ],
+          "name" : "Bet more than the balance",
+          "request" : {
+            "auth" : {
+              "bearer" : [
+                {
+                  "key" : "token",
+                  "type" : "string",
+                  "value" : "{{playerToken}}"
+                }
+              ],
+              "type" : "bearer"
+            },
+            "body" : {
+              "mode" : "raw",
+              "options" : {
+                "raw" : {
+                  "language" : "json"
+                }
+              },
+              "raw" : "{\n  \"stake\": 13001,\n  \"game\": \"roulette\"\n}"
+            },
+            "description" : "",
+            "header" : [
+              {
+                "key" : "Idempotency-Key",
+                "value" : "{{$guid}}"
+              },
+              {
+                "key" : "Content-Type",
+                "value" : "application/json"
+              }
+            ],
+            "method" : "POST",
+            "url" : {
+              "host" : [
+                "{{baseUrl}}"
+              ],
+              "path" : [
+                "players",
+                "{{playerId}}",
+                "bets"
+              ],
+              "raw" : "{{baseUrl}}/players/{{playerId}}/bets"
+            }
+          },
+          "response" : []
+        },
+        {
+          "event" : [
+            {
+              "listen" : "test",
+              "script" : {
+                "exec" : [
+                  "pm.test(\"Status is 400\", () => pm.response.to.have.status(400));",
+                  "pm.test(\"Reason is invalid_request\", () => pm.expect(pm.response.json().error.code).to.eql(\"invalid_request\"));"
+                ],
+                "type" : "text/javascript"
+              }
+            }
+          ],
+          "name" : "Bet a negative amount",
+          "request" : {
+            "auth" : {
+              "bearer" : [
+                {
+                  "key" : "token",
+                  "type" : "string",
+                  "value" : "{{playerToken}}"
+                }
+              ],
+              "type" : "bearer"
+            },
+            "body" : {
+              "mode" : "raw",
+              "options" : {
+                "raw" : {
+                  "language" : "json"
+                }
+              },
+              "raw" : "{\n  \"stake\": -5000,\n  \"game\": \"roulette\"\n}"
+            },
+            "description" : "",
+            "header" : [
+              {
+                "key" : "Idempotency-Key",
+                "value" : "{{$guid}}"
+              },
+              {
+                "key" : "Content-Type",
+                "value" : "application/json"
+              }
+            ],
+            "method" : "POST",
+            "url" : {
+              "host" : [
+                "{{baseUrl}}"
+              ],
+              "path" : [
+                "players",
+                "{{playerId}}",
+                "bets"
+              ],
+              "raw" : "{{baseUrl}}/players/{{playerId}}/bets"
+            }
+          },
+          "response" : []
+        },
+        {
+          "event" : [
+            {
+              "listen" : "test",
+              "script" : {
+                "exec" : [
+                  "pm.test(\"Status is 400\", () => pm.response.to.have.status(400));",
+                  "pm.test(\"Reason is invalid_request\", () => pm.expect(pm.response.json().error.code).to.eql(\"invalid_request\"));"
+                ],
+                "type" : "text/javascript"
+              }
+            }
+          ],
+          "name" : "Bet without a key",
+          "request" : {
+            "auth" : {
+              "bearer" : [
+                {
+                  "key" : "token",
+                  "type" : "string",
+                  "value" : "{{playerToken}}"
+                }
+              ],
+              "type" : "bearer"
+            },
+            "body" : {
+              "mode" : "raw",
+              "options" : {
+                "raw" : {
+                  "language" : "json"
+                }
+              },
+              "raw" : "{\n  \"stake\": 2000,\n  \"game\": \"roulette\"\n}"
+            },
+            "description" : "",
+            "header" : [
+              {
+                "key" : "Content-Type",
+                "value" : "application/json"
+              }
+            ],
+            "method" : "POST",
+            "url" : {
+              "host" : [
+                "{{baseUrl}}"
+              ],
+              "path" : [
+                "players",
+                "{{playerId}}",
+                "bets"
+              ],
+              "raw" : "{{baseUrl}}/players/{{playerId}}/bets"
+            }
+          },
+          "response" : []
+        },
+        {
+          "event" : [
+            {
+              "listen" : "test",
+              "script" : {
+                "exec" : [
+                  "pm.test(\"Status is 401\", () => pm.response.to.have.status(401));",
+                  "pm.test(\"Reason is not_signed_in\", () => pm.expect(pm.response.json().error.code).to.eql(\"not_signed_in\"));"
+                ],
+                "type" : "text/javascript"
+              }
+            }
+          ],
+          "name" : "Open the account without a token",
+          "request" : {
+            "auth" : {
+              "type" : "noauth"
+            },
+            "description" : "",
+            "header" : [],
+            "method" : "GET",
+            "url" : {
+              "host" : [
+                "{{baseUrl}}"
+              ],
+              "path" : [
+                "players",
+                "{{playerId}}"
+              ],
+              "raw" : "{{baseUrl}}/players/{{playerId}}"
+            }
+          },
+          "response" : []
+        },
+        {
+          "event" : [
+            {
+              "listen" : "test",
+              "script" : {
+                "exec" : [
+                  "pm.test(\"Status is 403\", () => pm.response.to.have.status(403));",
+                  "pm.test(\"Reason is not_allowed\", () => pm.expect(pm.response.json().error.code).to.eql(\"not_allowed\"));"
+                ],
+                "type" : "text/javascript"
+              }
+            }
+          ],
+          "name" : "Player pays out their own bet",
+          "request" : {
+            "auth" : {
+              "bearer" : [
+                {
+                  "key" : "token",
+                  "type" : "string",
+                  "value" : "{{playerToken}}"
+                }
+              ],
+              "type" : "bearer"
+            },
+            "body" : {
+              "mode" : "raw",
+              "options" : {
+                "raw" : {
+                  "language" : "json"
+                }
+              },
+              "raw" : "{\n  \"result\": \"won\",\n  \"payout\": 100000\n}"
+            },
+            "description" : "",
+            "header" : [
+              {
+                "key" : "Content-Type",
+                "value" : "application/json"
+              }
+            ],
+            "method" : "POST",
+            "url" : {
+              "host" : [
+                "{{baseUrl}}"
+              ],
+              "path" : [
+                "bets",
+                "{{betId}}",
+                "settlement"
+              ],
+              "raw" : "{{baseUrl}}/bets/{{betId}}/settlement"
+            }
+          },
+          "response" : []
+        }
+      ],
+      "name" : "3. Requests that must be refused"
+    },
+    {
+      "item" : [
+        {
+          "event" : [
+            {
+              "listen" : "test",
+              "script" : {
+                "exec" : [
+                  "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Player is excluded\", () => pm.expect(pm.response.json().excluded).to.eql(true));"
+                ],
+                "type" : "text/javascript"
+              }
+            }
+          ],
+          "name" : "Player excludes themselves",
+          "request" : {
+            "auth" : {
+              "bearer" : [
+                {
+                  "key" : "token",
+                  "type" : "string",
+                  "value" : "{{playerToken}}"
+                }
+              ],
+              "type" : "bearer"
+            },
+            "description" : "",
+            "header" : [],
+            "method" : "PUT",
+            "url" : {
+              "host" : [
+                "{{baseUrl}}"
+              ],
+              "path" : [
+                "players",
+                "{{playerId}}",
+                "exclusion"
+              ],
+              "raw" : "{{baseUrl}}/players/{{playerId}}/exclusion"
+            }
+          },
+          "response" : []
+        },
+        {
+          "event" : [
+            {
+              "listen" : "test",
+              "script" : {
+                "exec" : [
+                  "pm.test(\"Status is 403\", () => pm.response.to.have.status(403));",
+                  "pm.test(\"Reason is player_excluded\", () => pm.expect(pm.response.json().error.code).to.eql(\"player_excluded\"));"
+                ],
+                "type" : "text/javascript"
+              }
+            }
+          ],
+          "name" : "Bet after exclusion",
+          "request" : {
+            "auth" : {
+              "bearer" : [
+                {
+                  "key" : "token",
+                  "type" : "string",
+                  "value" : "{{playerToken}}"
+                }
+              ],
+              "type" : "bearer"
+            },
+            "body" : {
+              "mode" : "raw",
+              "options" : {
+                "raw" : {
+                  "language" : "json"
+                }
+              },
+              "raw" : "{\n  \"stake\": 2000,\n  \"game\": \"roulette\"\n}"
+            },
+            "description" : "",
+            "header" : [
+              {
+                "key" : "Idempotency-Key",
+                "value" : "{{$guid}}"
+              },
+              {
+                "key" : "Content-Type",
+                "value" : "application/json"
+              }
+            ],
+            "method" : "POST",
+            "url" : {
+              "host" : [
+                "{{baseUrl}}"
+              ],
+              "path" : [
+                "players",
+                "{{playerId}}",
+                "bets"
+              ],
+              "raw" : "{{baseUrl}}/players/{{playerId}}/bets"
+            }
+          },
+          "response" : []
+        },
+        {
+          "event" : [
+            {
+              "listen" : "test",
+              "script" : {
+                "exec" : [
+                  "pm.test(\"Status is 201\", () => pm.response.to.have.status(201));",
+                  "pm.test(\"Balance is R0\", () => pm.expect(pm.response.json().balance).to.eql(0));"
+                ],
+                "type" : "text/javascript"
+              }
+            }
+          ],
+          "name" : "Withdraw after exclusion",
+          "request" : {
+            "auth" : {
+              "bearer" : [
+                {
+                  "key" : "token",
+                  "type" : "string",
+                  "value" : "{{playerToken}}"
+                }
+              ],
+              "type" : "bearer"
+            },
+            "body" : {
+              "mode" : "raw",
+              "options" : {
+                "raw" : {
+                  "language" : "json"
+                }
+              },
+              "raw" : "{\n  \"amount\": 13000\n}"
+            },
+            "description" : "It is still their money, so they can take it out.",
+            "header" : [
+              {
+                "key" : "Idempotency-Key",
+                "value" : "{{$guid}}"
+              },
+              {
+                "key" : "Content-Type",
+                "value" : "application/json"
+              }
+            ],
+            "method" : "POST",
+            "url" : {
+              "host" : [
+                "{{baseUrl}}"
+              ],
+              "path" : [
+                "players",
+                "{{playerId}}",
+                "withdrawals"
+              ],
+              "raw" : "{{baseUrl}}/players/{{playerId}}/withdrawals"
+            }
+          },
+          "response" : []
+        },
+        {
+          "event" : [
+            {
+              "listen" : "test",
+              "script" : {
+                "exec" : [
+                  "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));",
+                  "const list = pm.response.json().transactions;",
+                  "pm.test(\"Only four things moved money\", () => pm.expect(list.map((t) => [t.type, t.amount])).to.eql([[\"deposit\", 10000], [\"stake\", -2000], [\"payout\", 5000], [\"withdrawal\", -13000]]));",
+                  "pm.test(\"Transactions add up to the final balance\", () => pm.expect(list.reduce((sum, t) => sum + t.amount, 0)).to.eql(0));"
+                ],
+                "type" : "text/javascript"
+              }
+            }
+          ],
+          "name" : "Check every transaction",
+          "request" : {
+            "auth" : {
+              "bearer" : [
+                {
+                  "key" : "token",
+                  "type" : "string",
+                  "value" : "{{playerToken}}"
+                }
+              ],
+              "type" : "bearer"
+            },
+            "description" : "",
+            "header" : [],
+            "method" : "GET",
+            "url" : {
+              "host" : [
+                "{{baseUrl}}"
+              ],
+              "path" : [
+                "players",
+                "{{playerId}}",
+                "transactions"
+              ],
+              "raw" : "{{baseUrl}}/players/{{playerId}}/transactions"
+            }
+          },
+          "response" : []
+        }
+      ],
+      "name" : "4. Stopping, and checking the books"
+    }
+  ],
+  "variable" : [
+    {
+      "key" : "baseUrl",
+      "value" : "http://127.0.0.1:4100"
+    },
+    {
+      "key" : "operatorKey",
+      "value" : "practice-operator-key"
+    }
+  ]
+}

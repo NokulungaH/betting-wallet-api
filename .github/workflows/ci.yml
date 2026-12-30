@@ -1,0 +1,56 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  tests:
+    name: ${{ matrix.name }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { name: API tests, run: npm run typecheck && npm test }
+          - { name: Race tests x10, run: npm run test:races }
+          - { name: Planted bugs, run: npm run test:faults }
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+      - run: npm install --no-audit --no-fund
+      - run: ${{ matrix.run }}
+      - name: Upload test report
+        if: ${{ failure() }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: report-${{ strategy.job-index }}
+          path: playwright-report/
+          if-no-files-found: ignore
+          retention-days: 14
+
+  postman:
+    name: Postman collection
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+      - name: Start the wallet and run the collection
+        run: |
+          DB_FILE="$RUNNER_TEMP/wallet.db" node src/server.ts &
+          curl --silent --fail --retry 20 --retry-delay 1 --retry-connrefused http://127.0.0.1:4100/health
+          npx --yes newman@6.2.1 run postman/betting-wallet.postman_collection.json

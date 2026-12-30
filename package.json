@@ -1,0 +1,19 @@
+{
+  "name": "betting-wallet-api",
+  "private": true,
+  "type": "module",
+  "description": "A practice betting wallet API, built to be tested. No real money.",
+  "engines": { "node": ">=24" },
+  "scripts": {
+    "start": "node src/server.ts",
+    "typecheck": "tsc",
+    "test": "playwright test",
+    "test:races": "playwright test races --repeat-each=10",
+    "test:faults": "node tests/faults.ts"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.55.0",
+    "@types/node": "24.3.0",
+    "typescript": "5.9.2"
+  }
+}
