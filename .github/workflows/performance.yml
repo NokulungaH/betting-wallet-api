@@ -39,3 +39,17 @@ jobs:
       - run: bash performance/run.sh ${{ matrix.test }} ${{ matrix.servers }} ${{ matrix.storage }}
       - if: ${{ always() }}
         run: cat performance-summary.md >> "$GITHUB_STEP_SUMMARY"
+
+  limits:
+    name: A slow wallet is noticed
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+      - uses: grafana/setup-k6-action@v1
+        with:
+          k6-version: '1.0.0'
+      - run: bash performance/check-limits.sh
