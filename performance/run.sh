@@ -15,8 +15,7 @@ pids=()
 servers=()
 trap 'kill "${pids[@]}" 2>/dev/null || true; rm -rf "$folder"' EXIT
 
-note="Database in memory."
-if [ "$storage" = disk ]; then note=$(node performance/disk.js "$folder"); fi
+note="Database: $storage."
 
 for ((i = 0; i < count; i++)); do
   port=$((4100 + i))

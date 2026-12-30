@@ -50,6 +50,15 @@ npm run test:races        # the race tests, 10 times each
 npm run test:faults       # plants bugs and checks that the tests catch them
 ```
 
+To run the speed tests you also need [k6](https://k6.io), on Linux:
+
+```bash
+bash performance/run.sh normal 2 memory   # 100 visits a second, two servers
+bash performance/run.sh spike 2 memory    # a sudden rush: 20 to 300 visits a second
+bash performance/run.sh limit 2 memory    # climbs from 50 to 800 visits a second
+bash performance/run.sh normal 2 disk     # also includes your disk
+```
+
 To use Postman, start the wallet, import `postman/betting-wallet.postman_collection.json` and run the whole collection in order.
 
 ## How it is tested
@@ -58,6 +67,15 @@ To use Postman, start the wallet, import `postman/betting-wallet.postman_collect
 - **The exact moment, every time.** For the race tests, the test holds the database lock while one request waits at each server, then lets both go. With the wallet's own lock removed, these tests failed in 20 of 20 runs. Simply sending many requests at once caught it in only 0 to 15 of 20.
 - **The books are checked after every test.** Each player's transactions must add up to their balance and never drop below zero.
 - **Planted bugs.** Twelve bugs are added one at a time to a copy of the code. The tests must catch every one.
+
+## Speed
+
+A visit is one bet, its result and a balance check. The goal, set before the first run, is 100 visits a second with 95% of each type of request within 100 ms and 99% within 250 ms.
+
+- **The wallet's own code** meets it easily. With the database in memory it handled 800 visits a second, the highest step tried.
+- **With the database on disk** it depends on the machine. Some of GitHub's test machines met the goal and some missed it, because every accepted bet waits until it is safely saved. Check the disk before relying on any figure.
+- **A faster setting was turned down.** It does not wait for the disk, so a power cut could lose bets that were already accepted.
+- After every speed test, all 200 players' balances are checked against their transactions.
 
 ## Not covered
 
