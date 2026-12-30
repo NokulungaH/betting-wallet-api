@@ -16,13 +16,15 @@ let next = 0;
 export class Wallet {
   players: Player[] = [];
   api: APIRequestContext;
-  constructor(api: APIRequestContext) {
+  servers: string[];
+  constructor(api: APIRequestContext, servers = SERVERS) {
     this.api = api;
+    this.servers = servers;
   }
 
   /** Requests take turns between the two servers unless one is chosen. */
   async send(path: string, { method = 'GET', token, key, data, server = next++ % 2 }: Options = {}): Promise<Answer> {
-    const response = await this.api.fetch(SERVERS[server] + path, {
+    const response = await this.api.fetch(this.servers[server] + path, {
       method,
       data: data as string,
       headers: {

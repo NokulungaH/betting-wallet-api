@@ -1,5 +1,6 @@
 import { createHash, timingSafeEqual } from 'node:crypto';
 import { createServer, type IncomingMessage } from 'node:http';
+import type { AddressInfo } from 'node:net';
 import { LIMITS, Refused, Wallet, type Reply } from './wallet.ts';
 
 const PORT = Number(process.env.PORT ?? 4100);
@@ -131,4 +132,7 @@ const server = createServer(async (request, response) => {
   response.end(JSON.stringify(reply.body));
 });
 
-server.listen(PORT, '127.0.0.1', () => console.log(`Wallet API on http://127.0.0.1:${PORT}`));
+server.listen(PORT, '127.0.0.1', () => {
+  const { port } = server.address() as AddressInfo; // PORT=0 picks any free port
+  console.log(`Wallet API on http://127.0.0.1:${port}`);
+});

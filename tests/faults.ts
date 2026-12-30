@@ -3,7 +3,8 @@
 import { spawnSync } from 'node:child_process';
 import { appendFileSync, cpSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 
-// `repeat` runs only the race tests, that many times: a race is a matter of timing, so catching it once could be luck.
+// `repeat` runs only the race tests, that many times. A race is a matter of timing, so catching it once could be luck:
+// at least one test must catch it in every run.
 type Fault = { name: string; file: string; changes: [string, string][]; repeat?: number };
 const FAULTS: Fault[] = [
   { name: 'Two servers can use the same balance at once', file: 'wallet.ts', repeat: 20,
@@ -45,7 +46,7 @@ for (const [index, { name, file, changes, repeat }] of FAULTS.entries()) {
   writeFileSync(`${folder}/src/${file}`, code);
 
   const report = `${folder}/report.json`;
-  spawnSync(`npx playwright test --reporter=json ${repeat ? `races --repeat-each=${repeat}` : ''}`, {
+  spawnSync(`npx playwright test --reporter=json ${repeat ? `lock races --repeat-each=${repeat}` : ''}`, {
     shell: true,
     env: { ...process.env, WALLET_SRC: `${folder}/src`, WALLET_PORT: String(4200 + index * 2), PLAYWRIGHT_JSON_OUTPUT_NAME: report },
   });
@@ -59,10 +60,11 @@ for (const [index, { name, file, changes, repeat }] of FAULTS.entries()) {
     for (const inner of suite.suites ?? []) collect(inner);
   };
   suites.forEach(collect);
-  const failed = [...failures].map(([title, count]) => (repeat ? `${title} (${count} of ${repeat} runs)` : title));
-  if (!failed.length) missed++;
-  console.log(`${failed.length ? 'CAUGHT' : 'MISSED'}  ${name}\n${failed.map((title) => `          - ${title}`).join('\n')}`);
-  rows.push(`| ${name} | ${failed.length ? 'Caught' : '**Missed**'} | ${failed.length} | ${failed[0] ?? ''} |`);
+  const failed = [...failures].sort((a, b) => b[1] - a[1]).map(([title, count]) => (repeat ? `${title} (${count} of ${repeat} runs)` : title));
+  const caught = [...failures.values()].some((count) => count === (repeat ?? 1));
+  if (!caught) missed++;
+  console.log(`${caught ? 'CAUGHT' : 'MISSED'}  ${name}\n${failed.map((title) => `          - ${title}`).join('\n')}`);
+  rows.push(`| ${name} | ${caught ? 'Caught' : '**Missed**'} | ${failed.length} | ${failed[0] ?? ''} |`);
 }
 
 const summary = `## Planted bugs: ${planted - missed} of ${planted} caught\n\n| Planted bug | Result | Tests that failed | For example |\n|---|---|---:|---|\n${rows.join('\n')}\n`;

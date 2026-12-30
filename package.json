@@ -8,7 +8,7 @@
     "start": "node src/server.ts",
     "typecheck": "tsc",
     "test": "playwright test",
-    "test:races": "playwright test races --repeat-each=10",
+    "test:races": "playwright test lock races --repeat-each=10",
     "test:faults": "node tests/faults.ts"
   },
   "devDependencies": {
